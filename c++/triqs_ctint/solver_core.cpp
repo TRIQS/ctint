@@ -304,7 +304,11 @@ namespace triqs_ctint {
     g_reg_iw_t G0_shift_iw_reg = make_gf_imfreq(G0_shift_iw, n_iw_pp);
 
     std::optional<g_reg_iw_t> M_iw_reg;
-    if (M_iw) M_iw_reg = make_gf_imfreq(make_M_full(), n_iw_pp);
+    if (M_iw) {
+      // A constant is not representable in the DLR basis: add M_hartree after the interpolation
+      M_iw_reg = make_gf_imfreq(*M_iw, n_iw_pp);
+      for (auto [M_bl, M_h_bl] : zip(*M_iw_reg, M_hartree.value())) M_bl() += M_h_bl;
+    }
     g_reg_iw_t G_iw_reg = make_gf_imfreq(G_iw, n_iw_pp);
 
     // Calculate M3_iw from M3_tau
