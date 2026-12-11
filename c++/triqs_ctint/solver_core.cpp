@@ -265,21 +265,15 @@ namespace triqs_ctint {
       M_iw            = g_iw_t{make_gf_dlr_imfreq(M_dlr)};
     }
 
-    // Helper: build M_full = M_dyn + M_hartree (add constant Hartree term to each DLR point)
-    auto make_M_full = [&]() {
-      g_iw_t M_full = M_iw.value();
-      for (auto [M_bl, M_h_bl] : zip(M_full, M_hartree.value()))
-        for (long d = 0; d < M_bl.mesh().size(); ++d) M_bl.data()(d, ellipsis()) += M_h_bl;
-      return M_full;
-    };
-
     // --- Calculate G_iw and Sigma decomposition from M_iw
     if (M_iw) {
       // Re-initialize G_iw and Sigma_dyn_iw (were reset by container_set::operator=)
       G_iw         = G0_shift_iw;
       Sigma_dyn_iw = G0_shift_iw;
 
-      auto M_full = make_M_full();
+      // M_full = M_dyn + M_hartree
+      g_iw_t M_full = M_iw.value();
+      for (auto [M_bl, M_h_bl] : zip(M_full, M_hartree.value())) M_bl() += M_h_bl;
 
       // G_iw = G0_shift + G0_shift * M_full * G0_shift (Dyson equation at DLR points)
       for (auto [G_bl, G0_bl, M_bl] : zip(G_iw, G0_shift_iw, M_full))
